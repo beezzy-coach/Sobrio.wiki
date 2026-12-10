@@ -34,9 +34,11 @@ docker compose exec mqtt mosquitto_sub -t 'sobrio/#' -v
 
 Modbus est le protocole le plus répandu sur les compteurs électriques. Le simulateur exposera un registre *holding* par machine (puissance × 10, entier 16 bits). La table de correspondance registre ↔ machine sera ajoutée ici.
 
+Un **compteur Modbus simulé en C++** existe déjà (`gateway/`, port 5020, trois voies), avec la passerelle qui le lit et publie sur MQTT : voir [Passerelle et capteur (C/C++)](Passerelle-et-capteur). Pour lui laisser des machines, le simulateur Python accepte `SIMULATOR_SKIP=CMP-01,CTA-01,ECL-01`.
+
 ## 4. OPC UA (SOB-035, SOB-036)
 
-OPC UA est le standard de l'industrie 4.0 pour les automates. Un serveur simulé exposera un nœud par machine ; le connecteur lira ces nœuds et publiera sur MQTT dans le même format que le simulateur.
+OPC UA est le standard de l'industrie 4.0 pour les automates. Un serveur simulé exposera un nœud par machine ; la passerelle C++ lira ces nœuds (SOB-036) et publiera sur MQTT dans le même format que le simulateur.
 
 ## 5. Règles
 
