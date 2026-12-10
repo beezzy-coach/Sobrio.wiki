@@ -27,6 +27,10 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 | SOB-052 | Guide « Brancher un vrai compteur » | documentation, iot & industrie | — |
 | SOB-053 | Glossaire et cahier des charges : relecture | documentation, analyse fonctionnelle | — |
 | SOB-055 | Animer le kanban et la définition de « terminé » | gestion de projet | — |
+| SOB-056 | Passerelle : journal avec niveaux et horodatage | embarqué, iot & industrie | — |
+| SOB-061 | Passerelle : messages d'erreur clairs sur la table des registres | embarqué, tests & qualité | — |
+| SOB-062 | Capteur : étalonner la pince ampèremétrique | embarqué, data | — |
+| SOB-064 | Capteur simulé : publier sur MQTT | embarqué, iot & industrie | — |
 
 ## 🟡 Intermédiaire
 
@@ -57,6 +61,11 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 | SOB-050 | Images Docker de production | devops, cloud | SOB-028 |
 | SOB-051 | Durcir la sécurité de l'API | cybersécurité, backend | SOB-030 |
 | SOB-054 | Mesurer et suivre la puissance appelée maximale | backend, data | — |
+| SOB-057 | Passerelle : reconnexion automatique Modbus et MQTT | embarqué, iot & industrie | SOB-056 |
+| SOB-058 | Passerelle : lire les registres contigus en une seule requête | embarqué, iot & industrie | — |
+| SOB-063 | Capteur : Wi-Fi, heure et publication MQTT sur l'ESP32 | embarqué, iot & industrie | — |
+| SOB-066 | Capteur : lissage et envoi seulement en cas de changement | embarqué, data | — |
+| SOB-068 | Intégration continue de la passerelle et du capteur | devops, embarqué, tests & qualité | — |
 
 ## 🔴 Avancé
 
@@ -67,12 +76,16 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 | SOB-024 | Détecter automatiquement les gaspillages | backend, data | SOB-012 |
 | SOB-027 | Rapport mensuel PDF | backend, data, ux/ui | SOB-041 |
 | SOB-035 | Serveur OPC UA simulé | iot & industrie, backend | SOB-015 |
-| SOB-036 | Connecteur OPC UA vers MQTT | iot & industrie, backend, architecture | SOB-035 |
-| SOB-037 | Passerelle edge Raspberry Pi avec tampon hors ligne | iot & industrie, devops | SOB-036 |
+| SOB-036 | Connecteur OPC UA vers MQTT | iot & industrie, embarqué, architecture | SOB-035 |
+| SOB-037 | Passerelle edge Raspberry Pi avec tampon hors ligne | iot & industrie, embarqué, devops | SOB-036 |
 | SOB-038 | Détection d'anomalies sur les compresseurs | data, ia | SOB-024 |
 | SOB-039 | Prévoir la consommation du lendemain | data, ia | SOB-017 |
 | SOB-042 | Gérer plusieurs sites | backend, base de données, architecture | SOB-030 |
 | SOB-048 | Application mobile technicien (PWA) | mobile, frontend | SOB-047 |
+| SOB-059 | Passerelle : valeurs 32 bits et flottants IEEE 754 | embarqué, iot & industrie | SOB-058 |
+| SOB-060 | Passerelle : compteurs en Modbus RTU (liaison série RS-485) | embarqué, iot & industrie | SOB-058 |
+| SOB-065 | Capteur : mise à jour du firmware à distance (OTA) | embarqué, cybersécurité | SOB-063 |
+| SOB-067 | Capteur : machines triphasées et cos φ mesuré | embarqué, data | SOB-066 |
 
 ## Détail des stories
 
@@ -599,10 +612,10 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 
 **Critères d'acceptation**
 - [ ] Mosquitto avec utilisateurs/mots de passe (fichier généré au démarrage) et ACL par topic.
-- [ ] Simulateur et ingestion lisent leurs identifiants dans `.env`.
+- [ ] Simulateur, ingestion et passerelle C++ lisent leurs identifiants dans `.env` (pour la passerelle : drapeaux nom d'utilisateur et mot de passe du paquet CONNECT).
 - [ ] Procédure documentée dans le wiki.
 
-**Fichiers concernés :** `mosquitto/`, `docker-compose.yml`, `.env.example`
+**Fichiers concernés :** `mosquitto/`, `docker-compose.yml`, `.env.example`, `gateway/src/mqtt.cpp`
 
 
 ### 🔴 SOB-035 — Serveur OPC UA simulé
@@ -628,10 +641,11 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 > En tant que **intégrateur industriel**, je veux remonter dans Sobrio les mesures d'un automate OPC UA, afin de brancher une vraie machine.
 
 **Critères d'acceptation**
-- [ ] Service `connector` configurable (YAML) : point de terminaison, nœuds à lire, période.
+- [ ] Lecture OPC UA ajoutée à la passerelle C++ : point de terminaison, nœuds à lire et période configurables.
 - [ ] Publie dans le même format MQTT que le simulateur ; reconnexion automatique.
 
-**Fichiers concernés :** `connector/` (à créer)
+**Fichiers concernés :** `gateway/` (nouveau fichier `opcua.cpp`), `gateway/CMakeLists.txt`
+**💡 Indices :** bibliothèque C `open62541`, intégrée avec `FetchContent` de CMake.
 
 
 ### 🔴 SOB-037 — Passerelle edge Raspberry Pi avec tampon hors ligne
@@ -642,11 +656,11 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 > En tant que **intégrateur industriel**, je veux que les mesures ne soient pas perdues quand le réseau de l'usine coupe, afin d'avoir des bilans complets.
 
 **Critères d'acceptation**
-- [ ] Image Docker arm64 du connecteur ; stockage local SQLite quand le broker est injoignable.
+- [ ] Image Docker arm64 de la passerelle C++ ; stockage local sur disque quand le broker est injoignable.
 - [ ] Renvoi des mesures en attente à la reconnexion, dans l'ordre.
 - [ ] Guide d'installation pas à pas dans le wiki.
 
-**Fichiers concernés :** `connector/`, `.github/workflows/`
+**Fichiers concernés :** `gateway/src/main.cpp`, `gateway/Dockerfile`, `.github/workflows/`
 **💡 Indices :** `docker buildx` pour construire l'image arm64.
 
 
@@ -863,7 +877,7 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 > En tant que **intégrateur industriel**, je veux un guide pas à pas pour raccorder un compteur électrique, afin de passer de la démo à l'usine.
 
 **Critères d'acceptation**
-- [ ] Page wiki : choix du compteur (Modbus RTU/TCP), câblage, passerelle, configuration du topic MQTT.
+- [ ] Page wiki : choix du compteur (Modbus RTU/TCP), câblage, configuration de la passerelle C++ (`registres.conf`) et du topic MQTT ; alternative avec le capteur ESP32 à pince.
 - [ ] Schéma d'architecture et liste de matériel indicative.
 
 **Fichiers concernés :** wiki
@@ -911,3 +925,196 @@ Chaque User Story correspond à une **issue GitHub** suivie sur le kanban du pro
 
 **Fichiers concernés :** wiki, kanban
 
+### 🟢 SOB-056 — Passerelle : journal avec niveaux et horodatage
+
+**Niveau :** 🟢 débutant
+
+**User Story**
+> En tant que **intégrateur industriel**, je veux lire un journal clair de la passerelle, afin de diagnostiquer une panne sur site.
+
+**Critères d'acceptation**
+- [ ] Petit module de journalisation : niveaux INFO, WARN, ERROR, horodatage ISO 8601, nom du composant.
+- [ ] Niveau minimal réglable par la variable `LOG_LEVEL`.
+- [ ] Tous les `std::cout` / `std::cerr` de `main.cpp` passent par ce module.
+
+**Fichiers concernés :** `gateway/src/main.cpp`, `gateway/include/sobrio/log.hpp` (à créer)
+**💡 Indices :** pas de bibliothèque : une fonction `log(Level, const std::string&)` suffit.
+
+### 🟡 SOB-057 — Passerelle : reconnexion automatique Modbus et MQTT
+
+**Niveau :** 🟡 intermédiaire · **Dépend de :** SOB-056
+
+**User Story**
+> En tant que **responsable énergie**, je veux que la passerelle reparte seule après une coupure du réseau ou du compteur, afin de ne pas perdre des heures de mesures.
+
+**Critères d'acceptation**
+- [ ] Une coupure Modbus ou MQTT n'arrête plus le programme : il se reconnecte avec une attente croissante (1 s, 2 s, 4 s… plafonnée à 60 s).
+- [ ] Chaque tentative est journalisée ; un compteur de reconnexions est affiché.
+- [ ] Test : arrêter puis relancer `compteur-simule` pendant que la passerelle tourne.
+
+**Fichiers concernés :** `gateway/src/main.cpp`
+**💡 Indices :** séparez la boucle de lecture de la gestion des connexions (une petite classe par connexion).
+
+### 🟡 SOB-058 — Passerelle : lire les registres contigus en une seule requête
+
+**Niveau :** 🟡 intermédiaire
+
+**User Story**
+> En tant que **intégrateur industriel**, je veux que la passerelle interroge le compteur le moins souvent possible, afin de ne pas saturer une liaison lente.
+
+**Critères d'acceptation**
+- [ ] Les adresses contiguës de `registres.conf` sont regroupées en une requête (125 registres au plus).
+- [ ] Test unitaire de la fonction de regroupement (adresses 0, 1, 2, 10 → deux requêtes).
+- [ ] Le comportement publié sur MQTT ne change pas.
+
+**Fichiers concernés :** `gateway/src/main.cpp`, `gateway/tests/tests.cpp`
+**💡 Indices :** écrivez d'abord la fonction pure de regroupement, puis branchez-la.
+
+### 🔴 SOB-059 — Passerelle : valeurs 32 bits et flottants IEEE 754
+
+**Niveau :** 🔴 avancé · **Dépend de :** SOB-058
+
+**User Story**
+> En tant que **intégrateur industriel**, je veux lire les compteurs du commerce qui stockent la puissance en flottant sur deux registres, afin de brancher un vrai compteur.
+
+**Critères d'acceptation**
+- [ ] Nouvelle colonne `type` dans `registres.conf` : `u16` (par défaut), `u32`, `float32`.
+- [ ] Ordre des mots configurable (`ABCD` ou `CDAB`), car il varie selon les fabricants.
+- [ ] Le compteur simulé expose aussi ses puissances en `float32` à partir de l'adresse 100.
+- [ ] Tests unitaires de conversion (valeurs connues, ordre des mots).
+
+**Fichiers concernés :** `gateway/src/config.cpp`, `gateway/src/main.cpp`, `gateway/src/meter_sim.cpp`, `gateway/tests/tests.cpp`
+**💡 Indices :** `std::memcpy` d'un `uint32_t` vers un `float` (pas de `reinterpret_cast`).
+
+### 🔴 SOB-060 — Passerelle : compteurs en Modbus RTU (liaison série RS-485)
+
+**Niveau :** 🔴 avancé · **Dépend de :** SOB-058
+
+**User Story**
+> En tant que **intégrateur industriel**, je veux lire les compteurs raccordés en RS-485, afin d'équiper les ateliers dont les compteurs n'ont pas de port Ethernet.
+
+**Critères d'acceptation**
+- [ ] Transport série (termios) : vitesse, parité et bits de stop configurables.
+- [ ] Trames RTU avec CRC-16 Modbus ; tests unitaires du CRC sur des exemples de la spécification.
+- [ ] Test de bout en bout avec deux ports série virtuels (`socat`) documenté dans le wiki.
+
+**Fichiers concernés :** `gateway/src/` (nouveaux fichiers `serial.cpp`, `modbus_rtu.cpp`)
+**💡 Indices :** la partie PDU (code fonction, adresse, nombre) est la même qu'en TCP : réutilisez-la.
+
+### 🟢 SOB-061 — Passerelle : messages d'erreur clairs sur la table des registres
+
+**Niveau :** 🟢 débutant
+
+**User Story**
+> En tant que **intégrateur industriel**, je veux comprendre immédiatement une erreur dans `registres.conf`, afin de configurer la passerelle sans lire le code.
+
+**Critères d'acceptation**
+- [ ] Le message indique la ligne, la colonne fautive et un exemple de ligne correcte.
+- [ ] Adresse en double ou facteur négatif refusés.
+- [ ] Tests unitaires pour chaque cas.
+
+**Fichiers concernés :** `gateway/src/config.cpp`, `gateway/tests/tests.cpp`
+
+### 🟢 SOB-062 — Capteur : étalonner la pince ampèremétrique
+
+**Niveau :** 🟢 débutant
+
+**User Story**
+> En tant que **technicien de maintenance**, je veux étalonner un capteur avec une mesure de référence, afin d'obtenir des puissances justes.
+
+**Critères d'acceptation**
+- [ ] Fonction de calcul du coefficient ampères par pas d'ADC à partir d'un courant de référence mesuré à la pince multimètre.
+- [ ] Coefficient enregistré dans la mémoire non volatile (NVS) sur l'ESP32 ; valeur par défaut sinon.
+- [ ] Tests sur PC de la fonction de calcul.
+
+**Fichiers concernés :** `firmware/components/sobrio_capteur/`, `firmware/main/main.c`
+**💡 Indices :** composant `nvs_flash` d'ESP-IDF.
+
+### 🟡 SOB-063 — Capteur : Wi-Fi, heure et publication MQTT sur l'ESP32
+
+**Niveau :** 🟡 intermédiaire
+
+**User Story**
+> En tant que **responsable énergie**, je veux que le capteur envoie ses mesures directement à Sobrio, afin de suivre une machine sans câblage supplémentaire.
+
+**Critères d'acceptation**
+- [ ] Connexion Wi-Fi (identifiants dans `menuconfig`, jamais dans le code) et reconnexion automatique.
+- [ ] Heure réelle par SNTP avant le premier envoi.
+- [ ] Publication MQTT (composant `esp-mqtt`) au format Sobrio, sur `sobrio/<atelier>/<machine>/power`.
+- [ ] Atelier et machine configurables dans `menuconfig`.
+
+**Fichiers concernés :** `firmware/main/main.c`, `firmware/main/Kconfig.projbuild` (à créer)
+**💡 Indices :** exemples `wifi/getting_started/station` et `protocols/mqtt/tcp` d'ESP-IDF.
+
+### 🟢 SOB-064 — Capteur simulé : publier sur MQTT
+
+**Niveau :** 🟢 débutant
+
+**User Story**
+> En tant que **développeur**, je veux que le capteur simulé alimente Sobrio comme un vrai capteur, afin de tester toute la chaîne sans carte.
+
+**Critères d'acceptation**
+- [ ] Option `--mqtt hôte:port` : le message est publié au lieu d'être seulement affiché.
+- [ ] Service `capteur` ajouté au profil `passerelle` du docker compose, pour la machine TOUR-01.
+
+**Fichiers concernés :** `firmware/host/simulation.c`, `docker-compose.yml`
+**💡 Indices :** le format des paquets CONNECT et PUBLISH est déjà codé (en C++) dans `gateway/src/mqtt.cpp`.
+
+### 🔴 SOB-065 — Capteur : mise à jour du firmware à distance (OTA)
+
+**Niveau :** 🔴 avancé · **Dépend de :** SOB-063
+
+**User Story**
+> En tant que **technicien de maintenance**, je veux mettre à jour les capteurs sans aller les débrancher, afin de maintenir un parc de capteurs à moindre coût.
+
+**Critères d'acceptation**
+- [ ] Table de partitions avec deux emplacements OTA ; téléchargement HTTPS d'une nouvelle image.
+- [ ] Image signée ; retour automatique à l'ancienne version si la nouvelle ne démarre pas.
+- [ ] Procédure documentée dans le wiki.
+
+**Fichiers concernés :** `firmware/main/`, `firmware/partitions.csv` (à créer)
+**💡 Indices :** composant `esp_https_ota` et « Secure Boot » d'ESP-IDF.
+
+### 🟡 SOB-066 — Capteur : lissage et envoi seulement en cas de changement
+
+**Niveau :** 🟡 intermédiaire
+
+**User Story**
+> En tant que **responsable énergie**, je veux des mesures stables et pas de messages inutiles, afin d'alléger le réseau et la base.
+
+**Critères d'acceptation**
+- [ ] Moyenne glissante sur plusieurs fenêtres de mesure (taille paramétrable).
+- [ ] Envoi seulement si la puissance change de plus d'une « bande morte » (ex. 2 %) ou toutes les 60 s au moins.
+- [ ] Tests sur PC avec des séries de valeurs construites.
+
+**Fichiers concernés :** `firmware/components/sobrio_capteur/`
+
+### 🔴 SOB-067 — Capteur : machines triphasées et cos φ mesuré
+
+**Niveau :** 🔴 avancé · **Dépend de :** SOB-066
+
+**User Story**
+> En tant que **responsable énergie**, je veux mesurer correctement les grosses machines alimentées en triphasé, afin d'avoir des bilans justes pour les fours et compresseurs.
+
+**Critères d'acceptation**
+- [ ] Trois pinces (une par phase), puissance totale = somme des trois.
+- [ ] Mesure de la tension (transformateur) et calcul de la puissance active réelle à partir des échantillons, au lieu d'un cos φ supposé.
+- [ ] Tests sur PC avec des signaux déphasés générés.
+
+**Fichiers concernés :** `firmware/components/sobrio_capteur/`, `firmware/main/main.c`
+**💡 Indices :** puissance active = moyenne de u(t) × i(t) sur un nombre entier de périodes.
+
+### 🟡 SOB-068 — Intégration continue de la passerelle et du capteur
+
+**Niveau :** 🟡 intermédiaire
+
+**User Story**
+> En tant que **équipe**, je veux que le code C/C++ soit compilé et testé à chaque Pull Request, afin de ne jamais casser la passerelle ou le firmware.
+
+**Critères d'acceptation**
+- [ ] Workflow GitHub Actions : CMake + `ctest` pour `gateway/` et `firmware/host/`, avec `-Werror`.
+- [ ] Compilation du firmware ESP32 dans l'image Docker officielle `espressif/idf`.
+- [ ] Exécution des tests sous AddressSanitizer et UndefinedBehaviorSanitizer.
+
+**Fichiers concernés :** `.github/workflows/` (à créer)
+**💡 Indices :** l'action `espressif/esp-idf-ci-action` compile un projet ESP-IDF.
