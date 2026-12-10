@@ -14,6 +14,8 @@
                                         └──────────────┘              └────────────┘
 ```
 
+En option (profil `passerelle` du docker compose), la passerelle C++ lit un compteur en Modbus TCP et publie sur le même broker ; un capteur ESP32 peut faire de même. Détails : [Passerelle et capteur (C/C++)](Passerelle-et-capteur).
+
 ### Points d'attention
 
 - Le simulateur, l'ingestion et l'API partagent le même code Python (`backend/app`) mais tournent dans des conteneurs séparés.
@@ -43,6 +45,8 @@ frontend/src/
   components/  Header, StatTile, StateBadge, HourlyBars, MockDataNotice
   lib/         http.ts (appels + repli factice), api.ts, mockData.ts
 mosquitto/     configuration du broker
+gateway/       passerelle Modbus TCP → MQTT et compteur simulé (C++17, CMake)
+firmware/      capteur ESP32 (C, ESP-IDF) ; host/ = mode simulé et tests sur PC
 ```
 
 ## 4. API REST
