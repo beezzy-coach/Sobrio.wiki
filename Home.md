@@ -4,7 +4,7 @@
 
 **Sobrio est un projet open source** développé ticket après ticket, avec une revue de code systématique.
 
-Le squelette fonctionne déjà de bout en bout (simulateur d'usine → MQTT → ingestion → base → API → interface). Les fonctionnalités manquantes sont marquées dans le code par :
+Le squelette fonctionne déjà de bout en bout (simulateur d'usine → MQTT → ingestion → base → API → interface), avec en option une chaîne industrielle en C/C++ (compteur Modbus → passerelle → MQTT) et un capteur ESP32. Les fonctionnalités manquantes sont marquées dans le code par :
 
 ```python
 # TODO: À implémenter par le développeur (SOB-0XX)
@@ -12,7 +12,7 @@ Le squelette fonctionne déjà de bout en bout (simulateur d'usine → MQTT → 
 
 … et chaque `SOB-0XX` correspond à une User Story détaillée dans le [Backlog](Backlog) et à une **issue GitHub** suivie sur le **kanban du projet**.
 
-> 💡 **Pas besoin de matériel.** Un simulateur d'usine publie en continu la puissance de 8 machines (compresseur, four, centres d'usinage, presse…), et le seed injecte 14 jours d'historique **factice**. Les tickets « iot & industrie » vous apprennent ensuite à brancher de vrais protocoles (Modbus, OPC UA).
+> 💡 **Pas besoin de matériel.** Un simulateur d'usine publie en continu la puissance de 8 machines (compresseur, four, centres d'usinage, presse…), et le seed injecte 14 jours d'historique **factice**. Les tickets « iot & industrie » et « embarqué » vous apprennent ensuite à brancher de vrais protocoles (Modbus, OPC UA) et un vrai capteur.
 
 ---
 
@@ -23,7 +23,9 @@ Le squelette fonctionne déjà de bout en bout (simulateur d'usine → MQTT → 
 | Frontend | React 18, TypeScript, Vite, React Router |
 | Backend | Python 3.12, FastAPI, Pydantic v2 |
 | Base de données | PostgreSQL 16 + TimescaleDB (séries temporelles), SQLAlchemy 2, Alembic |
-| IoT | MQTT (broker Mosquitto, client paho-mqtt), simulateur d'usine ; Modbus TCP et OPC UA à venir |
+| IoT | MQTT (broker Mosquitto, client paho-mqtt), simulateur d'usine ; OPC UA à venir |
+| Passerelle industrielle | C++17, CMake : lecture des compteurs en Modbus TCP, publication MQTT (protocoles codés sans dépendance) ; compteur Modbus simulé |
+| Capteur embarqué | C, ESP32 (ESP-IDF 5.1+) avec pince ampèremétrique ; mode simulé sur PC |
 | Tests | pytest (+ doctests), TestClient FastAPI |
 | Infra locale | Docker Compose |
 | Source de données | [éco2mix — RTE](https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/) (intensité carbone de l'électricité, open data) |
@@ -102,7 +104,8 @@ docker compose down -v                  # tout arrêter ET effacer la base
 | Énergie à vide, hors horaires, CO2, coût | 🚧 SOB-006, SOB-012, SOB-021, SOB-041 |
 | Vraies données éco2mix et meilleur créneau | 🚧 SOB-020, SOB-022, SOB-023 |
 | Alertes de gaspillage, notifications, rapport mensuel | 🚧 SOB-024 à SOB-027 |
-| Protocoles industriels : Modbus TCP, OPC UA, passerelle edge | 🚧 SOB-015, SOB-035 à SOB-037 |
+| Passerelle C++ (Modbus TCP → MQTT), compteur simulé, capteur ESP32 avec mode simulé | ✅ (à compléter : SOB-056 à SOB-068) |
+| Protocoles industriels : Modbus TCP dans le simulateur, OPC UA, tampon hors ligne | 🚧 SOB-015, SOB-035 à SOB-037 |
 | TimescaleDB (hypertable, agrégats), data science (anomalies, prévisions) | 🚧 SOB-017, SOB-038, SOB-039 |
 | Authentification et rôles | 🚧 SOB-030, SOB-031 |
 | CI GitHub Actions, tests de bout en bout | 🚧 SOB-028, SOB-045 |
